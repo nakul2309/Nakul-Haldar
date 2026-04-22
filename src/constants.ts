@@ -43,7 +43,7 @@ export const MOCK_PRODUCTS = [
   },
   {
     id: '4',
-    name: 'Organic Cotton T-Shirt',
+    name: 'Natural Cotton T-Shirt',
     description: 'Soft, breathable, and sustainably sourced cotton for everyday comfort.',
     price: 1399.00,
     category: 'Fashion',

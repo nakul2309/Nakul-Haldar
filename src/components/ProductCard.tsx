@@ -1,15 +1,18 @@
-import { Star, ShoppingCart } from 'lucide-react';
+import { Star, ShoppingCart, GitCompare } from 'lucide-react';
 import { Product } from '../types';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
+import { cn } from '../lib/utils';
 
 interface ProductCardProps {
   key?: string | number;
   product: Product;
   onAddToCart: (product: Product) => void;
+  onToggleCompare: (product: Product) => void;
+  isComparing: boolean;
 }
 
-export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
+export default function ProductCard({ product, onAddToCart, onToggleCompare, isComparing }: ProductCardProps) {
   const navigate = useNavigate();
 
   return (
@@ -18,7 +21,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4 }}
       onClick={() => navigate(`/product/${product.id}`)}
-      className="group bg-white rounded-xl overflow-hidden shadow-card border border-transparent hover:border-primary/10 transition-all duration-300 cursor-pointer"
+      className="group bg-white rounded-xl overflow-hidden shadow-card border border-transparent hover:border-primary/10 transition-all duration-300 cursor-pointer relative"
     >
       <div className="relative aspect-square overflow-hidden bg-bg">
         <img
@@ -27,6 +30,21 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           referrerPolicy="no-referrer"
         />
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleCompare(product);
+          }}
+          className={cn(
+            "absolute top-3 right-3 p-2 rounded-full shadow-lg transition-all z-10",
+            isComparing 
+              ? "bg-primary text-white scale-110" 
+              : "bg-white/90 text-text-light hover:bg-white hover:text-primary opacity-0 group-hover:opacity-100"
+          )}
+          title="Compare Product"
+        >
+          <GitCompare className="h-4 w-4" />
+        </button>
       </div>
 
       <div className="p-5">

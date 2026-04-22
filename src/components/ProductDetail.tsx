@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Star, ShoppingCart, ArrowLeft, ShieldCheck, Truck, RotateCcw, Building2, MessageSquare } from 'lucide-react';
+import { Star, ShoppingCart, ArrowLeft, ShieldCheck, Truck, RotateCcw, Building2, MessageSquare, GitCompare } from 'lucide-react';
 import { Product, Review } from '../types';
 import { motion } from 'motion/react';
 import React, { useState, useEffect } from 'react';
@@ -8,9 +8,11 @@ import toast from 'react-hot-toast';
 
 interface ProductDetailProps {
   onAddToCart: (product: Product) => void;
+  onToggleCompare: (product: Product) => void;
+  isComparing: (id: string) => boolean;
 }
 
-export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
+export default function ProductDetail({ onAddToCart, onToggleCompare, isComparing }: ProductDetailProps) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -209,6 +211,18 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
               className="flex-1 bg-white text-primary border-2 border-primary py-4 rounded-2xl font-bold hover:bg-primary/5 transition-all"
             >
               Buy Now
+            </button>
+            <button
+              onClick={() => product && onToggleCompare(product)}
+              className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2 font-bold ${
+                isComparing(product.id)
+                  ? 'bg-primary border-primary text-white'
+                  : 'bg-white border-black/5 text-text-light hover:border-primary/20'
+              }`}
+              title="Compare with other products"
+            >
+              <GitCompare className="h-5 w-5" />
+              <span className="sm:hidden lg:inline">Compare</span>
             </button>
           </div>
         </motion.div>

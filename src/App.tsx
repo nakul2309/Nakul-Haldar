@@ -11,13 +11,17 @@ import AuthForm from './components/AuthForm';
 import ProductDetail from './components/ProductDetail';
 import AdminPanel from './components/AdminPanel';
 import PaymentGateway from './components/PaymentGateway';
+import Profile from './components/Profile';
+import ComparePage from './components/ComparePage';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { MOCK_PRODUCTS } from './constants';
 import { Product, CartItem, Order } from './types';
 import toast from 'react-hot-toast';
 
-function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoading }: { 
+function HomePage({ onAddToCart, onToggleCompare, compareList, searchQuery, categoryFilter, products, isLoading }: { 
   onAddToCart: (p: Product) => void;
+  onToggleCompare: (p: Product) => void;
+  compareList: Product[];
   searchQuery: string;
   categoryFilter: string;
   products: Product[];
@@ -25,6 +29,7 @@ function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoadin
 }) {
   const [sortBy, setSortBy] = useState<'rating' | 'price-low' | 'price-high'>('rating');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 30000]);
+  const [pendingPriceRange, setPendingPriceRange] = useState<[number, number]>([0, 30000]);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [minRating, setMinRating] = useState<number>(0);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -56,7 +61,7 @@ function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoadin
     }
 
     return result;
-  }, [products, searchQuery, categoryFilter, sortBy]);
+  }, [products, searchQuery, categoryFilter, sortBy, priceRange, selectedBrands, minRating]);
 
   const scrollToProducts = () => {
     const element = document.getElementById('products-section');
@@ -88,7 +93,7 @@ function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoadin
             SUMMER SALE
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold text-primary leading-tight mb-4">
-            The Organic<br />Home Collection
+            The Premium<br />Home Collection
           </h1>
           <p className="text-text-light text-sm max-w-xs mb-6">
             Crafted from recycled materials. Better for you, better for the planet.
@@ -113,8 +118,10 @@ function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoadin
             <button 
               onClick={() => {
                 setPriceRange([0, 30000]);
+                setPendingPriceRange([0, 30000]);
                 setSelectedBrands([]);
                 setMinRating(0);
+                setSortBy('rating');
               }}
               className="text-[10px] font-bold text-primary uppercase tracking-widest hover:underline"
             >
@@ -128,18 +135,49 @@ function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoadin
               <label className="block text-[10px] font-bold text-text-light uppercase tracking-widest mb-4">Price Range</label>
               <div className="space-y-4">
                 <div className="flex items-center justify-between text-sm font-bold text-text-dark">
-                  <span>₹{priceRange[0]}</span>
-                  <span>₹{priceRange[1]}</span>
+                  <span>₹{pendingPriceRange[0]}</span>
+                  <span>₹{pendingPriceRange[1]}</span>
                 </div>
                 <input 
                   type="range" 
                   min="0" 
                   max="30000" 
                   step="500"
-                  value={priceRange[1]}
-                  onChange={(e) => setPriceRange([priceRange[0], parseInt(e.target.value)])}
+                  value={pendingPriceRange[1]}
+                  onChange={(e) => setPendingPriceRange([pendingPriceRange[0], parseInt(e.target.value)])}
                   className="w-full h-1.5 bg-bg rounded-lg appearance-none cursor-pointer accent-primary"
                 />
+                
+                {/* Price Quick Filters */}
+                <div className="grid grid-cols-2 gap-2 mt-4">
+                  {[
+                    { label: 'Under ₹500', range: [0, 500] },
+                    { label: '₹500 - ₹2000', range: [500, 2000] },
+                    { label: '₹2000 - ₹10000', range: [2000, 10000] },
+                    { label: 'Above ₹10000', range: [10000, 30000] }
+                  ].map((btn) => (
+                    <button
+                      key={btn.label}
+                      onClick={() => setPendingPriceRange(btn.range as [number, number])}
+                      className={cn(
+                        "text-[9px] font-bold py-2 rounded-lg border transition-all uppercase tracking-tighter",
+                        pendingPriceRange[0] === btn.range[0] && pendingPriceRange[1] === btn.range[1]
+                          ? "bg-primary border-primary text-white"
+                          : "bg-white border-black/5 text-text-light hover:border-primary/20"
+                      )}
+                    >
+                      {btn.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => setPriceRange(pendingPriceRange)}
+                  disabled={priceRange[0] === pendingPriceRange[0] && priceRange[1] === pendingPriceRange[1]}
+                  className="w-full mt-4 bg-primary text-white py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-all disabled:opacity-50 disabled:grayscale"
+                >
+                  Apply Price Filter
+                </button>
               </div>
             </div>
 
@@ -248,6 +286,8 @@ function HomePage({ onAddToCart, searchQuery, categoryFilter, products, isLoadin
                 key={product.id}
                 product={product}
                 onAddToCart={onAddToCart}
+                onToggleCompare={onToggleCompare}
+                isComparing={compareList.some(p => p.id === product.id)}
               />
             ))}
           </div>
@@ -270,6 +310,7 @@ function AppContent() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('card');
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
+  const [compareList, setCompareList] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -352,6 +393,22 @@ function AppContent() {
     toast.error('Item removed from cart');
   };
 
+  const toggleCompare = (product: Product) => {
+    setCompareList(prev => {
+      const exists = prev.find(p => p.id === product.id);
+      if (exists) {
+        toast.error(`${product.name} removed from comparison`);
+        return prev.filter(p => p.id !== product.id);
+      }
+      if (prev.length >= 4) {
+        toast.error('You can compare up to 4 products at a time');
+        return prev;
+      }
+      toast.success(`${product.name} added to comparison!`, { icon: '📊' });
+      return [...prev, product];
+    });
+  };
+
   const handleCheckout = (paymentMethod: 'upi' | 'card' | 'netbanking', discount: number) => {
     if (!user) {
       toast.error('Please sign in to checkout');
@@ -415,6 +472,7 @@ function AppContent() {
     <div className="min-h-screen bg-bg font-sans text-text-dark">
       <Header 
         cartCount={cart.reduce((acc, item) => acc + item.quantity, 0)} 
+        compareCount={compareList.length}
         onSearch={setSearchQuery}
         onCategorySelect={setCategoryFilter}
         products={products}
@@ -423,6 +481,8 @@ function AppContent() {
         <Route path="/" element={
           <HomePage 
             onAddToCart={addToCart} 
+            onToggleCompare={toggleCompare}
+            compareList={compareList}
             searchQuery={searchQuery}
             categoryFilter={categoryFilter}
             products={products}
@@ -514,7 +574,14 @@ function AppContent() {
         />
         <Route path="/login" element={<div className="flex justify-center py-20"><AuthForm type="login" /></div>} />
         <Route path="/signup" element={<div className="flex justify-center py-20"><AuthForm type="signup" /></div>} />
-        <Route path="/product/:id" element={<ProductDetail onAddToCart={addToCart} />} />
+        <Route path="/product/:id" element={<ProductDetail onAddToCart={addToCart} onToggleCompare={toggleCompare} isComparing={(id) => compareList.some(p => p.id === id)} />} />
+        <Route path="/compare" element={
+          <ComparePage 
+            products={compareList} 
+            onRemove={(id) => toggleCompare(products.find(p => p.id === id)!)}
+            onAddToCart={addToCart}
+          />
+        } />
         <Route path="/admin" element={
           user?.role === 'admin' ? <AdminPanel /> : <Navigate to="/" />
         } />
@@ -535,151 +602,7 @@ function AppContent() {
         } />
         <Route path="/profile" element={
           user ? (
-            <div className="max-w-6xl mx-auto py-16 px-10">
-              <button
-                onClick={() => navigate(-1)}
-                className="flex items-center gap-2 text-text-light hover:text-primary transition-colors mb-8 group"
-              >
-                <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-                <span className="font-bold text-sm uppercase tracking-widest">Back</span>
-              </button>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                {/* Profile Sidebar */}
-                <div className="lg:col-span-1 space-y-6">
-                  <div className="bg-white rounded-[40px] shadow-card overflow-hidden border border-black/5">
-                    <div className="bg-primary h-32 relative">
-                      <div className="absolute -bottom-10 left-1/2 -translate-x-1/2">
-                        <div className="w-24 h-24 bg-accent rounded-3xl border-4 border-white flex items-center justify-center text-4xl font-black text-primary shadow-xl">
-                          {user.name[0]}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="pt-14 pb-8 px-8 text-center">
-                      <h1 className="text-2xl font-black text-text-dark mb-1">{user.name}</h1>
-                      <p className="text-text-light text-sm font-medium mb-6">{user.email}</p>
-                      <div className="flex items-center justify-center gap-2 mb-8">
-                        <span className="px-3 py-1 bg-green-100 text-green-600 text-[10px] font-bold rounded-full uppercase tracking-widest">
-                          {user.role}
-                        </span>
-                        <span className="px-3 py-1 bg-bg text-text-light text-[10px] font-bold rounded-full uppercase tracking-widest">
-                          Verified
-                        </span>
-                      </div>
-                      <button 
-                        onClick={logout}
-                        className="w-full flex items-center justify-center gap-2 bg-bg text-text-dark py-3.5 rounded-2xl font-bold hover:bg-red-50 hover:text-red-500 transition-all border border-black/5 group"
-                      >
-                        <LogOut className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-                        Sign Out
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="bg-white rounded-[32px] p-6 shadow-card border border-black/5">
-                    <h3 className="text-xs font-bold text-text-light uppercase tracking-widest mb-4 px-2">Account Menu</h3>
-                    <div className="space-y-1">
-                      {[
-                        { icon: Package, label: 'My Orders', path: '/orders' },
-                        { icon: Star, label: 'My Reviews', path: '#' },
-                        { icon: CreditCard, label: 'Payment Methods', path: '#' },
-                        { icon: Shield, label: 'Security Settings', path: '#' },
-                      ].map((item, i) => (
-                        <Link 
-                          key={i}
-                          to={item.path}
-                          className="flex items-center justify-between p-3 rounded-xl hover:bg-bg transition-all group"
-                        >
-                          <div className="flex items-center gap-3">
-                            <item.icon className="h-4 w-4 text-text-light group-hover:text-primary transition-colors" />
-                            <span className="text-sm font-bold text-text-dark">{item.label}</span>
-                          </div>
-                          <ChevronRight className="h-4 w-4 text-text-light group-hover:translate-x-1 transition-transform" />
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Main Content */}
-                <div className="lg:col-span-2 space-y-6">
-                  <div className="bg-white rounded-[40px] p-10 shadow-card border border-black/5">
-                    <div className="flex items-center justify-between mb-10">
-                      <h2 className="text-2xl font-black text-text-dark tracking-tight">Personal Information</h2>
-                      <button className="text-primary text-sm font-bold hover:underline">Edit Details</button>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-text-light">
-                          <User className="h-3.5 w-3.5" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest">Full Name</span>
-                        </div>
-                        <p className="text-text-dark font-bold text-lg border-b border-black/5 pb-3">{user.name}</p>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-text-light">
-                          <Mail className="h-3.5 w-3.5" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest">Email Address</span>
-                        </div>
-                        <p className="text-text-dark font-bold text-lg border-b border-black/5 pb-3">{user.email}</p>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-text-light">
-                          <Phone className="h-3.5 w-3.5" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest">Phone Number</span>
-                        </div>
-                        <p className="text-text-dark font-bold text-lg border-b border-black/5 pb-3">+91 98765 43210</p>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-text-light">
-                          <Calendar className="h-3.5 w-3.5" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest">Member Since</span>
-                        </div>
-                        <p className="text-text-dark font-bold text-lg border-b border-black/5 pb-3">
-                          {new Date(user.joinedAt || Date.now()).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
-                        </p>
-                      </div>
-                      <div className="md:col-span-2 space-y-2">
-                        <div className="flex items-center gap-2 text-text-light">
-                          <MapPin className="h-3.5 w-3.5" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest">Default Shipping Address</span>
-                        </div>
-                        <p className="text-text-dark font-bold text-lg border-b border-black/5 pb-3">
-                          123 Green Street, Eco City, Mumbai, Maharashtra 400001
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="bg-primary p-8 rounded-[32px] text-white shadow-lg shadow-primary/20">
-                      <div className="flex items-center gap-3 mb-4">
-                        <Package className="h-5 w-5 opacity-80" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest opacity-80">Orders</span>
-                      </div>
-                      <div className="text-4xl font-black mb-1">{orders.length}</div>
-                      <p className="text-xs font-medium opacity-70">Total purchases</p>
-                    </div>
-                    <div className="bg-white p-8 rounded-[32px] border border-black/5 shadow-card">
-                      <div className="flex items-center gap-3 mb-4">
-                        <Star className="h-5 w-5 text-primary" />
-                        <span className="text-[10px] font-bold text-text-light uppercase tracking-widest">Points</span>
-                      </div>
-                      <div className="text-4xl font-black text-text-dark mb-1">2,450</div>
-                      <p className="text-xs font-medium text-text-light">Reward balance</p>
-                    </div>
-                    <div className="bg-white p-8 rounded-[32px] border border-black/5 shadow-card">
-                      <div className="flex items-center gap-3 mb-4">
-                        <CreditCard className="h-5 w-5 text-primary" />
-                        <span className="text-[10px] font-bold text-text-light uppercase tracking-widest">Wallet</span>
-                      </div>
-                      <div className="text-4xl font-black text-text-dark mb-1">₹0.00</div>
-                      <p className="text-xs font-medium text-text-light">Available credit</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <Profile orders={orders} />
           ) : (
             <Navigate to="/login" />
           )

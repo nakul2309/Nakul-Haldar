@@ -1,18 +1,19 @@
-import { ShoppingCart, User, Search, Menu, X, ArrowRight } from 'lucide-react';
+import { ShoppingCart, User, Search, Menu, X, ArrowRight, GitCompare } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cn } from '@/src/lib/utils';
-import { useAuth } from '@/src/contexts/AuthContext';
+import { cn } from '../lib/utils';
+import { useAuth } from '../contexts/AuthContext';
 import { Product } from '../types';
 
 interface HeaderProps {
   cartCount: number;
+  compareCount: number;
   onSearch: (query: string) => void;
   onCategorySelect: (category: string) => void;
   products: Product[];
 }
 
-export default function Header({ cartCount, onSearch, onCategorySelect, products }: HeaderProps) {
+export default function Header({ cartCount, compareCount, onSearch, onCategorySelect, products }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState<Product[]>([]);
@@ -171,6 +172,10 @@ export default function Header({ cartCount, onSearch, onCategorySelect, products
             </Link>
           )}
           <Link to="/orders" className="hidden sm:block hover:text-primary transition-colors">Orders</Link>
+          <Link to="/compare" className="hidden sm:flex items-center gap-2 hover:text-primary transition-colors relative">
+            <GitCompare className="h-5 w-5" />
+            <span>Compare ({compareCount})</span>
+          </Link>
           <Link to="/cart" className="flex items-center gap-2 hover:text-primary transition-colors relative">
             <ShoppingCart className="h-5 w-5" />
             <span>Cart ({cartCount})</span>
@@ -217,6 +222,10 @@ export default function Header({ cartCount, onSearch, onCategorySelect, products
             <button onClick={() => handleCategoryClick('Beauty')} className="text-left text-text-dark hover:text-primary">Beauty</button>
             <button onClick={() => handleCategoryClick('Books')} className="text-left text-text-dark hover:text-primary">Books</button>
             <button onClick={() => handleCategoryClick('Sports')} className="text-left text-text-dark hover:text-primary">Sports</button>
+            <Link to="/compare" className="text-text-dark hover:text-primary pt-2 border-t border-black/5 flex justify-between items-center">
+              <span>Product Comparison</span>
+              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-[10px] font-bold">{compareCount}</span>
+            </Link>
             <Link to="/orders" className="text-text-dark hover:text-primary pt-2 border-t border-black/5">My Orders</Link>
           </div>
         </div>
